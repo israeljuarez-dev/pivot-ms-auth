@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: ms-auth API
+  description: Autenticación y autorización con JWT.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8087/api/v1
+paths:
+  /auth/register:
+    post:
+      summary: Registra un usuario nuevo
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterUserRequestDto' }
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponseDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      summary: Autentica un usuario y emite un token JWT
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequestDto' }
+      responses:
+        '200':
+          description: Autenticación exitosa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponseDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  responses:
+    BadRequest:
+      description: Solicitud inválida
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponseDto' } } }
+    Conflict:
+      description: El nombre de usuario ya existe
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponseDto' } } }
+    Unauthorized:
+      description: Credenciales inválidas
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponseDto' } } }
+  schemas:
+    RoleEnum:
+      type: string
+      enum: [CLIENT, ADMIN]
+    RegisterUserRequestDto:
+      type: object
+      required: [username, password, role]
+      properties:
+        username: { type: string, minLength: 4, maxLength: 50 }
+        password: { type: string, minLength: 8, maxLength: 100 }
+        role: { $ref: '#/components/schemas/RoleEnum' }
+    LoginRequestDto:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+    UserResponseDto:
+      type: object
+      properties:
+        id: { type: string }
+        username: { type: string }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/RoleEnum' }
+        createdAt: { type: string, format: date-time }
+    LoginResponseDto:
+      type: object
+      properties:
+        token: { type: string }
+        username: { type: string }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/RoleEnum' }
+        expiresAt: { type: string, format: date-time }
+    ErrorResponseDto:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        details:
+          type: array
+          items: { type: string }
